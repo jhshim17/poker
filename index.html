@@ -282,6 +282,12 @@ button.cell.fixed .dots i{background:#5a3a10}
 .line.mine .edit{font-size:11px;color:var(--muted);text-decoration:underline}
 .line.mine:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .lines .hl.add{margin-top:2px}
+.dots5{gap:4px}
+.cellx{width:32px;display:inline-flex;justify-content:center;align-items:center}
+.axis{grid-template-columns:64px auto;column-gap:12px;font-size:10px}
+.axis>span.dots5{width:auto;justify-content:flex-start;white-space:nowrap;display:flex}
+.dot.abs{border:0;background:none;position:relative}
+.dot.abs::after{content:"";position:absolute;left:25%;right:25%;top:50%;height:2px;margin-top:-1px;background:var(--muted);opacity:.7;border-radius:2px}
 </style>
 
 </head>
@@ -446,7 +452,8 @@ function normResults(rs){rs=rs||[];if(rs.every(r=>typeof r.win==="boolean"))retu
   return rs.map(r=>typeof r.win==="boolean"?r:{name:r.name,win:(Number(r.amount)||0)>0,top:(Number(r.amount)||0)===max&&max>0})}
 function orderRes(rs){return [...normResults(rs)].sort((a,b)=>(b.top?1:0)-(a.top?1:0)||(b.win?1:0)-(a.win?1:0)||a.name.localeCompare(b.name,"ko"))}
 function gameKey(g){return String(g.date||"")+"|"+String(g.created||0)}
-function dotHtml(c,big){return `<span class="dot ${c===true?"f":c===false?"e":"none"}${big?" big":""}"></span>`}
+function dotHtml(c,big){if(c==="absent")return `<span class="dot abs${big?" big":""}" title="불참" aria-label="불참"></span>`;return `<span class="dot ${c===true?"f":c===false?"e":"none"}${big?" big":""}"></span>`}
+function colLabel(g){const d=String(g.date||"");const m=d.match(/^\d{4}-(\d{2})-(\d{2})/);if(m)return `${+m[1]}/${+m[2]}`;const m2=d.match(/^\d{4}-(\d{2})$/);return m2?`${+m2[1]}월`:""}
 function badgesFor(name,asc){
   const played=asc.map(g=>({g,r:normResults(g.results).find(x=>x.name===name)})).filter(x=>x.r);
   if(!played.length)return [];const out=[];const last=played[played.length-1];
@@ -476,14 +483,17 @@ function renderStats(){
   const hist={};asc.forEach(g=>normResults(g.results).forEach(r=>{(hist[r.name]=hist[r.name]||[]).push(r.win)}));
   const names=knownPlayers().filter(n=>hist[n]);Object.keys(hist).forEach(n=>{if(!names.includes(n))names.push(n)});
   let h=`<section><div class="spread"><h2>최근 흐름</h2><span class="muted small">최근 5판</span></div>
-    <div class="legendbox"><span>${dotHtml(true)} 속이 찬 동그라미는 <b>+</b></span><span>${dotHtml(false)} 빈 동그라미는 <b>−</b> 입니다</span><span class="muted">오른쪽이 가장 최근 판이에요</span></div>`;
+    <div class="legendbox"><span>${dotHtml(true)} 속이 찬 동그라미는 <b>+</b></span><span>${dotHtml(false)} 빈 동그라미는 <b>−</b> 입니다</span><span>${dotHtml("absent")} 는 그 판에 <b>불참</b></span><span class="muted">칸마다 같은 판이에요. 오른쪽이 가장 최근</span></div>`;
   if(!names.length)h+=`<p class="muted small" style="margin:0">아직 기록이 없어요. 게임이 끝나면 칩 계산 탭에서 저장하거나 아래에서 결과를 추가하세요.</p>`;
   else{
     const allRegular=names.every(n=>badgesFor(n,asc).some(x=>x.t==="개근"));
-    h+=`<div class="flow">${names.map(n=>{const last=hist[n].slice(-5);const pad=Array(5-last.length).fill(null);
+    const recent=asc.slice(-5);const padN=5-recent.length;
+    const shown=names.filter(n=>recent.some(g=>normResults(g.results).some(x=>x.name===n)));
+    const cells=n=>[...Array(padN).fill(null),...recent.map(g=>{const r=normResults(g.results).find(x=>x.name===n);return r?r.win:"absent"})];
+    h+=`<div class="flow">${shown.map(n=>{
       const bs=badgesFor(n,asc).filter(x=>!(x.t==="개근"&&allRegular));
-      return `<div class="frow"><b>${esc(n)}</b><span class="dots5">${[...pad,...last].map(c=>dotHtml(c,1)).join("")}</span><span class="badges">${bs.map(x=>`<span class="badge" title="${esc(x.d)}">${x.e} ${esc(x.t)}</span>`).join("")}</span></div>`}).join("")}</div>
-      <div class="axis"><span></span><span><span>← 예전</span><span>최근 →</span></span></div>`;
+      return `<div class="frow"><b>${esc(n)}</b><span class="dots5">${cells(n).map(c=>`<span class="cellx">${dotHtml(c,1)}</span>`).join("")}</span><span class="badges">${bs.map(x=>`<span class="badge" title="${esc(x.d)}">${x.e} ${esc(x.t)}</span>`).join("")}</span></div>`}).join("")}</div>
+      <div class="axis"><span></span><span class="dots5">${[...Array(padN).fill(null),...recent].map(g=>`<span class="cellx">${g?esc(colLabel(g)):""}</span>`).join("")}</span></div>`;
   }
   h+=`</section>`;
   h+=`<section><div class="spread"><h2>게임별 결과</h2>${S.form?"":`<button class="btn primary" data-act="newgame" ${S.canWrite?"":"disabled"}>결과 추가</button>`}</div>`;
