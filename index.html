@@ -288,6 +288,9 @@ button.cell.fixed .dots i{background:#5a3a10}
 .axis>span.dots5{width:auto;justify-content:flex-start;white-space:nowrap;display:flex}
 .dot.abs{border:0;background:none;position:relative}
 .dot.abs::after{content:"";position:absolute;left:25%;right:25%;top:50%;height:2px;margin-top:-1px;background:var(--muted);opacity:.7;border-radius:2px}
+.pname{display:flex;flex-direction:column;line-height:1.2;gap:2px}
+.wr{font-family:var(--f-num);font-size:12px;color:var(--gold);white-space:nowrap}
+.wr span{color:var(--muted);font-size:11px}
 </style>
 
 </head>
@@ -483,7 +486,7 @@ function renderStats(){
   const hist={};asc.forEach(g=>normResults(g.results).forEach(r=>{(hist[r.name]=hist[r.name]||[]).push(r.win)}));
   const names=knownPlayers().filter(n=>hist[n]);Object.keys(hist).forEach(n=>{if(!names.includes(n))names.push(n)});
   let h=`<section><div class="spread"><h2>최근 흐름</h2><span class="muted small">최근 5판</span></div>
-    <div class="legendbox"><span>${dotHtml(true)} 속이 찬 동그라미는 <b>+</b></span><span>${dotHtml(false)} 빈 동그라미는 <b>−</b> 입니다</span><span>${dotHtml("absent")} 는 그 판에 <b>불참</b></span><span class="muted">칸마다 같은 판이에요. 오른쪽이 가장 최근</span></div>`;
+    <div class="legendbox"><span>${dotHtml(true)} 속이 찬 동그라미는 <b>+</b></span><span>${dotHtml(false)} 빈 동그라미는 <b>−</b> 입니다</span><span>${dotHtml("absent")} 는 그 판에 <b>불참</b></span><span class="muted">칸마다 같은 판이에요. 오른쪽이 가장 최근</span><span class="muted">이름 아래 숫자는 지금까지 참가한 판 중 + 비율(승률)이에요</span></div>`;
   if(!names.length)h+=`<p class="muted small" style="margin:0">아직 기록이 없어요. 게임이 끝나면 칩 계산 탭에서 저장하거나 아래에서 결과를 추가하세요.</p>`;
   else{
     const allRegular=names.every(n=>badgesFor(n,asc).some(x=>x.t==="개근"));
@@ -492,7 +495,8 @@ function renderStats(){
     const cells=n=>[...Array(padN).fill(null),...recent.map(g=>{const r=normResults(g.results).find(x=>x.name===n);return r?r.win:"absent"})];
     h+=`<div class="flow">${shown.map(n=>{
       const bs=badgesFor(n,asc).filter(x=>!(x.t==="개근"&&allRegular));
-      return `<div class="frow"><b>${esc(n)}</b><span class="dots5">${cells(n).map(c=>`<span class="cellx">${dotHtml(c,1)}</span>`).join("")}</span><span class="badges">${bs.map(x=>`<span class="badge" title="${esc(x.d)}">${x.e} ${esc(x.t)}</span>`).join("")}</span></div>`}).join("")}</div>
+      const hs=hist[n]||[];const w=hs.filter(Boolean).length;const pct=hs.length?Math.round(w/hs.length*100):0;
+      return `<div class="frow"><span class="pname"><b>${esc(n)}</b><span class="wr" title="전체 ${hs.length}판 중 ${w}번 +">${pct}% <span>${w}/${hs.length}</span></span></span><span class="dots5">${cells(n).map(c=>`<span class="cellx">${dotHtml(c,1)}</span>`).join("")}</span><span class="badges">${bs.map(x=>`<span class="badge" title="${esc(x.d)}">${x.e} ${esc(x.t)}</span>`).join("")}</span></div>`}).join("")}</div>
       <div class="axis"><span></span><span class="dots5">${[...Array(padN).fill(null),...recent].map(g=>`<span class="cellx">${g?esc(colLabel(g)):""}</span>`).join("")}</span></div>`;
   }
   h+=`</section>`;
